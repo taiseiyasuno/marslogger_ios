@@ -1,0 +1,24 @@
+name: build-ipa
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned app
+        run: |
+          PROJ=$(find . -name "MarsLogger.xcodeproj" | head -1)
+          echo "Using $PROJ"
+          xcodebuild -project "$PROJ" -target MarsLogger -sdk iphoneos \
+            -configuration Release SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 build
+      - name: Package ipa
+        run: |
+          mkdir Payload
+          cp -r build/Release-iphoneos/MarsLogger.app Payload/
+          zip -r MarsLogger.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarsLogger-ipa
+          path: MarsLogger.ipa
